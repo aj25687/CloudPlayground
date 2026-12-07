@@ -1,4 +1,3 @@
-# --- AMI LOOKUP ---
 data "aws_ami" "ubuntu" {
   most_recent = true
   owners      = ["099720109477"] # Canonical official ID
@@ -14,12 +13,11 @@ data "aws_ami" "ubuntu" {
   }
 }
 
-# --- DEFAULT VPC LOOKUP ---
+#vpc lookup
 data "aws_vpc" "default" {
   default = true
 }
 
-# --- CUSTOM SECURITY GROUP ---
 resource "aws_security_group" "web_server_sg" {
   name        = "web-server-playground-sg"
   description = "Allow inbound HTTP and SSH traffic"
@@ -51,12 +49,11 @@ resource "aws_security_group" "web_server_sg" {
   }
 }
 
-# --- EC2 INSTANCE ---
+# ec2
+
 resource "aws_instance" "web_server" {
   ami                    = data.aws_ami.ubuntu.id 
   instance_type          = "t3.micro"
-  
-  # REMOVED KEY_NAME TO FIX THE 400 INVALIDKEYPAIR ERROR
   
   vpc_security_group_ids = [aws_security_group.web_server_sg.id]
 
@@ -66,11 +63,10 @@ resource "aws_instance" "web_server" {
               sudo apt-get update -y
               sudo apt-get install -y python3 python3-stdlib
 
-              # Create app path
+              # app path
               mkdir -p /home/ubuntu/app
               cd /home/ubuntu/app
 
-              # Clean string replacement injected flawlessly via Terraform's interpreter
               cat << 'HTML' > index.html
               ${replace(file("${path.module}/index.html"), "__OPENROUTER_API_KEY__", var.openrouter_key)}
               HTML
@@ -83,14 +79,11 @@ resource "aws_instance" "web_server" {
     Name = "web-server-pg"
   }
 }
-
-# --- OUTPUTS ---
 output "website_url" {
   description = "The public web address of your live website"
   value       = "http://${aws_instance.web_server.public_ip}"
 }
 
-# --- VARIABLES ---
 variable "openrouter_key" {
   type        = string
   description = "The secret API key for OpenRouter"

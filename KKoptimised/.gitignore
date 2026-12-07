@@ -2,3 +2,5 @@ terraform.tfvars
 .terraform.lock.hcl
 *.tfstate
 *.tfstate.backup
+
+# bc of secrets/api keys

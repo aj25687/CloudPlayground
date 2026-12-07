@@ -1,7 +1,7 @@
-# --- AMI LOOKUP ---
+#amazonMachineImage
 data "aws_ami" "ubuntu" {
   most_recent = true
-  owners      = ["099720109477"] # Canonical official ID
+  owners      = ["099720109477"] #id for ubuntu
 
   filter {
     name   = "name"
@@ -14,7 +14,6 @@ data "aws_ami" "ubuntu" {
   }
 }
 
-# --- DEFAULT NETWORK LOOKUPS ---
 data "aws_vpc" "default" {
   default = true
 }
@@ -24,7 +23,7 @@ data "aws_security_group" "default" {
   name   = "default"
 }
 
-# --- FIREWALL CONFIGURATION ---
+# firewall stuff
 resource "aws_security_group_rule" "allow_http" {
   type              = "ingress"
   from_port         = 80
@@ -34,7 +33,7 @@ resource "aws_security_group_rule" "allow_http" {
   security_group_id = data.aws_security_group.default.id
 }
 
-# --- EC2 INSTANCE ---
+#ec2
 resource "aws_instance" "web_server" {
   ami                    = data.aws_ami.ubuntu.id 
   instance_type          = "t3.micro"
@@ -43,22 +42,17 @@ resource "aws_instance" "web_server" {
 
   user_data = <<-EOF
               #!/bin/bash
-              # 1. Force wait for system locks to clear and update packages
               sudo apt-get update -y
 
-              # 2. Explicitly install Python 3 and its standard library utilities
               sudo apt-get install -y python3 python3-stdlib
 
-              # 3. Create and jump into the application folder
               mkdir -p /home/ubuntu/app
               cd /home/ubuntu/app
 
-              # 4. Write the frontend layout file
               cat << 'HTML' > index.html
               ${file("${path.module}/index.html")}
               HTML
 
-              # 5. Run Python explicitly as root on port 80 with standard log routing
               sudo nohup python3 -m http.server 80 > /dev/null 2>&1 &
               EOF
 
@@ -67,7 +61,6 @@ resource "aws_instance" "web_server" {
   }
 }
 
-# --- OUTPUTS ---
 output "website_url" {
   description = "The public web address of your live website"
   value       = "http://${aws_instance.web_server.public_ip}"
